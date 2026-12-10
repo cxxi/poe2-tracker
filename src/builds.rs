@@ -1,5 +1,5 @@
 //! Builds suivis : chacun est un ensemble de fichiers .build (une étape par fichier),
-//! importés depuis la page web du build (Mobalytics, Kami-labs). Les .build d'abord, puis ce
+//! importés depuis la page web du build (Mobalytics, Maxroll, Kami-labs). Les .build d'abord, puis ce
 //! que l'API du site donne en plus (runes) : si cette API change, les .build restent.
 
 use std::io::Read;
@@ -203,7 +203,7 @@ impl BuildStore {
     }
 }
 
-/// Les builds Mobalytics sont regardés toutes les 30 minutes : une version plus récente sur le
+/// Les builds Mobalytics et Maxroll sont regardés toutes les 30 minutes : une version plus récente sur le
 /// site est signalée (bouton dans la barre du haut, gestionnaire de builds).
 const WATCH_EVERY: Duration = Duration::from_secs(30 * 60);
 
@@ -248,7 +248,7 @@ impl UpdateWatch {
         if self.busy {
             return;
         }
-        let builds: Vec<(String, String)> = store.list().iter().filter(|b| b.source.contains("mobalytics.gg")).map(|b| (b.id.clone(), b.source.clone())).collect();
+        let builds: Vec<(String, String)> = store.list().iter().filter(|b| b.source.contains("mobalytics.gg") || b.source.contains("maxroll.gg")).map(|b| (b.id.clone(), b.source.clone())).collect();
         self.last = Some(std::time::Instant::now());
         if builds.is_empty() {
             return;
@@ -262,9 +262,10 @@ impl UpdateWatch {
                 if i > 0 {
                     std::thread::sleep(Duration::from_secs(2));
                 }
-                match mobalytics_updated(&url) {
+                let at = if url.contains("maxroll.gg") { crate::maxroll::updated(&url) } else { mobalytics_updated(&url) };
+                match at {
                     Ok(at) => out.push((id, at)),
-                    Err(e) => crate::log_warn!("version du build {id} sur Mobalytics : {e}"),
+                    Err(e) => crate::log_warn!("version du build {id} sur son site : {e}"),
                 }
             }
             let _ = tx.send(out);
@@ -416,10 +417,10 @@ pub fn load_quest_choices(dir: &Path) -> Vec<QuestChoice> {
     std::fs::read(dir.join(QUEST_CHOICES)).ok().and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_default()
 }
 /// Nom complet du build quand le site le donne (celui des .build est coupé à 40 caractères).
-const BUILD_NAME: &str = "build-name.txt";
+pub(crate) const BUILD_NAME: &str = "build-name.txt";
 /// Date de la version du build sur son site (« 2026-09-29T23:25:59Z », Mobalytics) : gardée
 /// pour savoir quand il y en a une plus récente.
-const BUILD_UPDATED: &str = "updated-at.txt";
+pub(crate) const BUILD_UPDATED: &str = "updated-at.txt";
 
 /// Date de la version donnée par le site parmi les fichiers d'un import.
 fn site_updated(files: &[BuildFile]) -> Option<String> {
@@ -998,7 +999,7 @@ fn download(url: &str) -> Res<Vec<u8>> {
     Ok(buf)
 }
 
-/// Fichiers d'un build à partir de sa page web (Mobalytics, Kami-labs) ou d'un lien direct
+/// Fichiers d'un build à partir de sa page web (Mobalytics, Maxroll, Kami-labs) ou d'un lien direct
 /// vers un .build / .zip.
 pub fn fetch_url(url: &str) -> Res<Vec<BuildFile>> {
     let url = url.trim();
@@ -1007,7 +1008,7 @@ pub fn fetch_url(url: &str) -> Res<Vec<BuildFile>> {
         return fetch_mobalytics(url);
     }
     if lower.contains("maxroll.gg") {
-        return Err(tr!("Maxroll n'est pas encore pris en charge : lien Mobalytics ou Kami-labs").into());
+        return crate::maxroll::fetch(url);
     }
     if lower.ends_with(".build") || lower.ends_with(".zip") {
         let name = url.rsplit('/').next().unwrap_or("build.zip").to_string();
@@ -1048,7 +1049,7 @@ pub fn fetch_url(url: &str) -> Res<Vec<BuildFile>> {
         files.extend(runes);
         return Ok(files);
     }
-    Err(tr!("lien non pris en charge : page d'un build Mobalytics ou Kami-labs").into())
+    Err(tr!("lien non pris en charge : page d'un build Mobalytics, Maxroll ou Kami-labs").into())
 }
 
 #[cfg(test)]
@@ -1166,12 +1167,6 @@ mod tests {
         eprintln!("{} : {:?}", meta.name, steps.iter().map(|s| &s.label).collect::<Vec<_>>());
         assert_eq!(steps[0].label, "Niv. 1-21");
         std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn maxroll_is_explained() {
-        let err = fetch_url("https://maxroll.gg/poe2/build-guides/x").err().unwrap();
-        assert!(err.contains("Maxroll"));
     }
 
     /// Réseau : build complet de Ky depuis son lien Mobalytics (un .build par variante + runes).

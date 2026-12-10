@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.13
+
+- Builds : import depuis **Maxroll**, par le lien du planificateur (`maxroll.gg/poe2/planner/…`) ou d'une page de guide. Chaque étape de compétences devient une étape du build (la campagne par tranches de niveaux ou par actes, les autres onglets en variantes d'endgame), avec ses talents, l'équipement visé (mods en clair, uniques nommés) et les runes. Une nouvelle version sur Maxroll est signalée comme pour Mobalytics. Les builds en avant-première de la 1.0 s'importent aussi ; leurs nouvelles gemmes gardent leur identifiant provisoire jusqu'à ce que Maxroll passe aux vraies données.
+
 ## 0.9.12
 
 - Équipement : un bouton de comparaison globale, à droite de la rangée d'onglets. Au survol, tous les mods de l'équipement porté, additionnés, face à ceux de l'équipement conseillé par le build, avec les couleurs habituelles (atteint, partiel, manquant). Au clic, une vue d'ensemble case par case : la pièce portée, son score, ses lignes visées et la pièce recommandée. Un clic sur une case ouvre sa comparaison détaillée.

@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.13
+
+- Builds: import from **Maxroll**, with the planner link (`maxroll.gg/poe2/planner/…`) or a guide page. Each skill step becomes a build step (the campaign by level ranges or by acts, the other tabs as endgame variants), with its passives, targeted gear (readable mods, named uniques) and runes. A newer version on Maxroll is flagged as for Mobalytics. 1.0 preview builds import too; their new gems keep their temporary id until Maxroll switches to the real data.
+
 ## 0.9.12
 
 - Equipment: a global comparison button, at the right end of the tab row. On hover, every mod of the worn gear, added up, next to those of the gear the build recommends, with the usual colours (reached, partial, missing). On click, a slot-by-slot overview: the worn piece, its score, its targeted lines and the recommended piece. Clicking a slot opens its detailed comparison.

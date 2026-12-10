@@ -114,10 +114,14 @@ il joue : elle se choisit par personnage (par défaut, la première ligue en cou
 
 ## Builds
 
-⚙ Menu → Gestionnaire de builds : colle le lien de la page du build, sur **Mobalytics** ou
-**Kami-labs**. Le tracker récupère d'abord les fichiers `.build` (une étape par variante),
+⚙ Menu → Gestionnaire de builds : colle le lien de la page du build, sur **Mobalytics**,
+**Maxroll** (planificateur `maxroll.gg/poe2/planner/…` ou page de guide) ou **Kami-labs**.
+Le tracker récupère d'abord les fichiers `.build` (une étape par variante),
 puis ce que le site donne en plus (runes recommandées) : si cette partie cesse de marcher,
 les étapes restent. « Mettre à jour » relit la page (les guides évoluent).
+Maxroll ne fournit pas de `.build` : le tracker les écrit depuis le planificateur, une étape
+par étape de compétences de chaque onglet (« Campaign » par niveaux ou par actes, les autres
+onglets en variantes d'endgame), avec les talents et l'équipement de l'onglet.
 Étapes reconnues : par acte (`Act 1`… `Endgame Step N`), par tranche de niveaux
 (`1 - 21 - …`, `22 - End of Campaign - …`) et variantes d'endgame nommées (`BUDGET - …`),
 au choix une fois la campagne finie. Avec un build, les verdicts suivent les objectifs de
