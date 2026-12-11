@@ -295,6 +295,25 @@ fn tree(version: i64) -> Res<Tree> {
     Ok(t)
 }
 
+/// L'arbre le plus récent publié par Maxroll à partir de `from` : leurs versions ne font que monter,
+/// et la dernière n'est pas toujours annoncée comme version par défaut (405 pour la 1.0).
+fn newest_tree(from: i64) -> Res<Tree> {
+    let mut last = None;
+    for v in (from..=from + 4).rev() {
+        match tree(v) {
+            Ok(t) => return Ok(t),
+            Err(e) => last = Some(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| "arbre Maxroll introuvable".into()))
+}
+
+/// Numéro de talent -> identifiant du jeu, d'après l'arbre Maxroll le plus récent (vide hors ligne).
+/// Sert au catalogue PoB, dont l'arbre 1.0 a perdu ces identifiants.
+pub fn passive_ids() -> HashMap<u32, String> {
+    newest_tree(404).map(|t| t.ids).unwrap_or_default()
+}
+
 /// « Allocates 44566 » (mod qui donne un talent, par son numéro) -> « Allocates <nom du talent> ».
 static ALLOCATES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Allocates (\d+)$").unwrap());
 
@@ -546,7 +565,7 @@ pub fn fetch(url: &str) -> Res<Vec<BuildFile>> {
     for p in &profiles {
         let version = p["version"].as_i64().unwrap_or(404);
         if !trees.contains_key(&version) {
-            let t = tree(version).or_else(|e| if game.default_version > 0 && game.default_version != version { tree(game.default_version) } else { Err(e) })?;
+            let t = tree(version).or_else(|e| if game.default_version > 0 && game.default_version != version { newest_tree(game.default_version) } else { Err(e) })?;
             trees.insert(version, t);
         }
         let tree = &trees[&version];

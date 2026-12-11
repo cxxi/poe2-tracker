@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.14
+
+- Arbre des talents de la **1.0** : noms, positions et nouvelles ascendances (Infiltrator, Master at Arms, Knight, Assassin) viennent du nouvel arbre de Path of Building, avec les identifiants du jeu repris chez Maxroll. Les builds Maxroll encore en avant-première se lisent sur l'arbre 1.0.
+
 ## 0.9.13
 
 - Builds : import depuis **Maxroll**, par le lien du planificateur (`maxroll.gg/poe2/planner/…`) ou d'une page de guide. Chaque étape de compétences devient une étape du build (la campagne par tranches de niveaux ou par actes, les autres onglets en variantes d'endgame), avec ses talents, l'équipement visé (mods en clair, uniques nommés) et les runes. Une nouvelle version sur Maxroll est signalée comme pour Mobalytics. Les builds en avant-première de la 1.0 s'importent aussi ; leurs nouvelles gemmes gardent leur identifiant provisoire jusqu'à ce que Maxroll passe aux vraies données.

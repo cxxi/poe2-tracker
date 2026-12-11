@@ -31,6 +31,7 @@ mod leagues;
 mod logwatch;
 mod mapwatch;
 mod mapping;
+mod lua;
 mod maxroll;
 mod passive_icons;
 mod richtext;

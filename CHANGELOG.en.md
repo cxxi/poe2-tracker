@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.14
+
+- **1.0** passive tree: names, positions and the new ascendancies (Infiltrator, Master at Arms, Knight, Assassin) come from Path of Building's new tree, with the game ids taken from Maxroll. Maxroll builds still in preview are read on the 1.0 tree.
+
 ## 0.9.13
 
 - Builds: import from **Maxroll**, with the planner link (`maxroll.gg/poe2/planner/…`) or a guide page. Each skill step becomes a build step (the campaign by level ranges or by acts, the other tabs as endgame variants), with its passives, targeted gear (readable mods, named uniques) and runes. A newer version on Maxroll is flagged as for Mobalytics. 1.0 preview builds import too; their new gems keep their temporary id until Maxroll switches to the real data.

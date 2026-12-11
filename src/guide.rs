@@ -218,7 +218,8 @@ fn key(game_id: &str) -> &str {
 impl Catalog {
     fn download() -> Result<Catalog, Box<dyn std::error::Error>> {
         let mut cat = Catalog::default();
-        let tree: serde_json::Value = serde_json::from_str(&get_text(&format!("{POB}/TreeData/0_5/tree.json"))?)?;
+        // Depuis la 1.0, PoB ne publie plus l'arbre qu'en Lua.
+        let tree = crate::lua::to_json(&get_text(&format!("{POB}/TreeData/1_0/tree.lua"))?)?;
         let radii: Vec<f64> = tree["constants"]["orbitRadii"].as_array().into_iter().flatten().filter_map(|v| v.as_f64()).collect();
         let angles: Vec<Vec<f64>> = tree["constants"]["orbitAnglesByOrbit"]
             .as_array()
@@ -232,12 +233,18 @@ impl Catalog {
                 cat.ascendancy_centers.insert(name.to_string(), [x as f32, y as f32]);
             }
         }
-        for node in tree["nodes"].as_object().into_iter().flat_map(|o| o.values()) {
-            let Some(id) = node["stringId"].as_str() else { continue };
+        // L'arbre 1.0 de PoB donne le nom du talent en guise d'identifiant : on reprend ceux du jeu
+        // chez Maxroll, par numéro de talent (identiques à ceux de PoB sur l'arbre 0.5).
+        let game_ids = crate::maxroll::passive_ids();
+        for (num, node) in tree["nodes"].as_object().into_iter().flatten() {
+            let fixed = num.parse::<u32>().ok().and_then(|n| game_ids.get(&n));
+            let Some(id) = fixed.map(String::as_str).or(node["stringId"].as_str()) else { continue };
             // Position : centre du groupe + rayon de l'orbite, à l'angle de l'emplacement (convention PoB).
             // Les groupes forment une liste ; leurs numéros commencent à 1.
             let Some(gi) = node["group"].as_u64().and_then(|g| g.checked_sub(1)) else { continue };
-            let group = &tree["groups"][gi as usize];
+            // Liste en JSON (trous à null), objet aux clés « numéro du groupe » en Lua (trous absents).
+            let groups = &tree["groups"];
+            let group = if groups.is_array() { &groups[gi as usize] } else { &groups[(gi + 1).to_string()] };
             if group.is_null() {
                 continue;
             }
@@ -308,7 +315,7 @@ impl Catalog {
 
     /// Depuis le cache (une semaine), sinon téléchargé ; vide si hors ligne.
     pub fn load(cache: &Path) -> Catalog {
-        let path = cache.join("pob_catalog_v11.json");
+        let path = cache.join("pob_catalog_v12.json");
         let fresh = std::fs::metadata(&path)
             .and_then(|m| m.modified())
             .map(|t| SystemTime::now().duration_since(t).unwrap_or_default() < Duration::from_secs(7 * 86400))
