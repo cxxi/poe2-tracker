@@ -133,6 +133,16 @@ pub fn kind_of(item_class: &str) -> Option<Kind> {
     })
 }
 
+/// Valeur d'une arme pour choisir laquelle remplacer : son DPS, sinon le score de ses mods.
+fn strength(it: &Item) -> f64 {
+    compare::weapon_dps(it).map_or_else(|| compare::score(it), |d| d.total())
+}
+
+/// Armes à une main qui se portent aussi en main gauche.
+pub fn dual_wieldable(item_class: &str) -> bool {
+    matches!(item_class, "Daggers" | "Claws" | "One Hand Swords" | "One Hand Axes" | "One Hand Maces" | "Flails" | "Spears")
+}
+
 /// Résultat d'un enregistrement.
 #[derive(Debug, PartialEq)]
 pub enum Equipped {
@@ -289,6 +299,23 @@ impl Gear {
         places
     }
 
+    /// Où ranger une arme à une main qui se porte aussi en main gauche (double dague…) : la main
+    /// droite si elle est libre ou tient une arme à deux mains, sinon la main gauche si elle est
+    /// libre ; les deux prises par de telles armes, on remplace la moins bonne (comme un anneau).
+    /// Face à un bouclier ou un focus, c'est l'arme de la main droite qui change.
+    pub fn one_hand_slot(&self, set: u8) -> Slot {
+        let (main, off) = (Slot::Weapon.in_set(set), Slot::Offhand.in_set(set));
+        let Some(main_item) = self.item(main) else { return main };
+        if kind_of(&main_item.item_class) == Some(Kind::TwoHanded) {
+            return main;
+        }
+        match self.item(off) {
+            None => off,
+            Some(o) if dual_wieldable(&o.item_class) && strength(&o) < strength(&main_item) => off,
+            _ => main,
+        }
+    }
+
     pub fn equip(&mut self, it: &Item) -> Equipped {
         if it.item_class == "Jewels" {
             if self.jewels.contains(&it.raw) {
@@ -304,6 +331,7 @@ impl Gear {
             return Equipped::AlreadyThere(slot);
         }
         let slot = match kind {
+            Kind::Single(Slot::Weapon) if dual_wieldable(&it.item_class) => self.one_hand_slot(self.set),
             Kind::Single(s) => s.in_set(self.set),
             Kind::TwoHanded => {
                 self.slots.remove(&Slot::Offhand.in_set(self.set));
@@ -422,6 +450,20 @@ mod tests {
         g.equip(&ring("Weak", 10));
         let r = g.equip(&ring("New", 30));
         assert_eq!(r, Equipped::Placed { slot: Slot::RingRight, replaced: Some("Weak (Iron Ring)".into()) });
+    }
+
+    #[test]
+    fn second_dagger_goes_offhand_then_replaces_the_worse() {
+        let dagger = |name: &str, dmg: u32| {
+            item::parse(&format!("Item Class: Daggers\nRarity: Rare\n{name}\nGlass Shank\n--------\nPhysical Damage: {dmg}-{dmg}\nAttacks per Second: 1.50\n--------\nItem Level: 10\n")).unwrap()
+        };
+        let mut g = gear();
+        assert_eq!(g.equip(&dagger("Good", 20)), Equipped::Placed { slot: Slot::Weapon, replaced: None });
+        assert_eq!(g.equip(&dagger("Weak", 5)), Equipped::Placed { slot: Slot::Offhand, replaced: None });
+        assert_eq!(g.equip(&dagger("New", 10)), Equipped::Placed { slot: Slot::Offhand, replaced: Some("Weak (Glass Shank)".into()) });
+        // Face à un bouclier, c'est la main droite qui change.
+        g.slots.insert(Slot::Offhand, "Item Class: Shields\nRarity: Normal\nBuckler\n".into());
+        assert!(matches!(g.equip(&dagger("Other", 3)), Equipped::Placed { slot: Slot::Weapon, .. }));
     }
 
     #[test]

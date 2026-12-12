@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.15
+
+- Équipement : **double arme**. Ctrl+Alt+C sur une seconde dague (griffe, épée, hache, masse à une main, fléau, lance) la range en main gauche au lieu de remplacer la main droite ; les deux mains prises, c'est l'arme au plus faible DPS qui est remplacée. Face à un bouclier ou un focus, rien ne change. Ctrl+C compare aussi une telle arme à chacune des deux mains.
+
 ## 0.9.14
 
 - Arbre des talents de la **1.0** : noms, positions et nouvelles ascendances (Infiltrator, Master at Arms, Knight, Assassin) viennent du nouvel arbre de Path of Building, avec les identifiants du jeu repris chez Maxroll. Les builds Maxroll encore en avant-première se lisent sur l'arbre 1.0.

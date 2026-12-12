@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.15
+
+- Gear: **dual wielding**. Ctrl+Alt+C on a second dagger (claw, one-handed sword, axe or mace, flail, spear) puts it in the off hand instead of replacing the main hand; with both hands taken, the weapon with the lower DPS is replaced. With a shield or focus, nothing changes. Ctrl+C also compares such a weapon to each hand.
+
 ## 0.9.14
 
 - **1.0** passive tree: names, positions and the new ascendancies (Infiltrator, Master at Arms, Knight, Assassin) come from Path of Building's new tree, with the game ids taken from Maxroll. Maxroll builds still in preview are read on the 1.0 tree.

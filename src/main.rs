@@ -2412,6 +2412,16 @@ impl App {
     /// deux sets) ; vide pour le reste.
     fn multi_slots(&self, it: &Item) -> Vec<Slot> {
         match gear::kind_of(&it.item_class) {
+            // Arme de double maniement : aussi la main gauche, sauf si un bouclier, un focus ou
+            // une arme à deux mains l'occupe.
+            Some(gear::Kind::Single(Slot::Weapon)) if gear::dual_wieldable(&it.item_class) => [1u8, 2]
+                .into_iter()
+                .flat_map(|n| {
+                    let off = Slot::Offhand.in_set(n);
+                    let free = !self.gear.two_handed_in(n) && self.gear.item(off).is_none_or(|o| gear::dual_wieldable(&o.item_class));
+                    std::iter::once(Slot::Weapon.in_set(n)).chain(free.then_some(off))
+                })
+                .collect(),
             Some(gear::Kind::TwoHanded | gear::Kind::Single(Slot::Weapon)) => vec![Slot::Weapon, Slot::Weapon2],
             Some(gear::Kind::Single(Slot::Offhand)) => vec![Slot::Offhand, Slot::Offhand2],
             Some(gear::Kind::Ring) => gear::RINGS.to_vec(),

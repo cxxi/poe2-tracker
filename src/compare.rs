@@ -624,7 +624,14 @@ pub fn compare_at(it: &Item, gear: &Gear, build: Option<(&str, &Step)>, item_bas
         _ => gear.set,
     };
     let worn = |s: Slot| gear.item(s).map(|i| (s, i));
+    // Double arme : face à la main choisie, sinon à celle que Ctrl+Alt+C remplacerait.
+    let one_hand = (kind == Kind::Single(Slot::Weapon) && gear::dual_wieldable(&it.item_class)).then(|| match at {
+        Some(a) if a == Slot::Offhand.in_set(set) => a,
+        Some(_) => Slot::Weapon.in_set(set),
+        None => gear.one_hand_slot(set),
+    });
     let refs: Vec<(Slot, Item)> = match kind {
+        _ if one_hand.is_some() => one_hand.and_then(worn).into_iter().collect(),
         Kind::Single(s) => worn(s.in_set(set)).into_iter().collect(),
         Kind::TwoHanded => [Slot::Weapon.in_set(set), Slot::Offhand.in_set(set)].into_iter().filter_map(worn).collect(),
         Kind::Ring | Kind::Charm if at.is_some() => at.and_then(worn).into_iter().collect(),
@@ -650,6 +657,7 @@ pub fn compare_at(it: &Item, gear: &Gear, build: Option<(&str, &Step)>, item_bas
         }
     };
     let target = match kind {
+        _ if one_hand.is_some() => one_hand.unwrap_or(Slot::Weapon),
         Kind::Single(s) => s.in_set(set),
         Kind::TwoHanded => Slot::Weapon.in_set(set),
         Kind::Ring => at.unwrap_or(Slot::RingLeft),
@@ -676,6 +684,7 @@ pub fn compare_at(it: &Item, gear: &Gear, build: Option<(&str, &Step)>, item_bas
     }
 
     let profile_slots: Vec<Slot> = match kind {
+        _ if one_hand.is_some() => vec![target],
         Kind::Single(s) => vec![s.in_set(set)],
         Kind::TwoHanded => vec![Slot::Weapon.in_set(set), Slot::Offhand.in_set(set)],
         Kind::Ring => at.map_or(RINGS.to_vec(), |s| vec![s]),
