@@ -9,7 +9,7 @@ use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 
 use crate::bundles;
 
-fn cache_file(cache: &Path, icon: &str) -> PathBuf {
+pub(crate) fn cache_file(cache: &Path, icon: &str) -> PathBuf {
     let name: String = icon.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
     cache.join("passive_icons").join(format!("{name}.png"))
 }
@@ -94,6 +94,11 @@ impl PassiveIcons {
                 }
             }
         }
+    }
+
+    /// L'extraction a échoué : l'image n'existe pas (ce n'est pas qu'elle charge encore).
+    pub fn is_missing(&self, icon: &str) -> bool {
+        self.missing.contains(icon)
     }
 
     /// Texture de l'icône, ou `None` en attendant son extraction (demandée au passage).

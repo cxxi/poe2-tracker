@@ -10,6 +10,7 @@
 mod applog;
 #[macro_use]
 mod i18n;
+mod armies_view;
 mod art;
 mod atlas;
 mod augments;
@@ -21,6 +22,7 @@ mod coach;
 mod dat;
 mod export;
 mod compare;
+mod conquerors;
 mod desktop;
 mod gametext;
 mod gear;
@@ -302,6 +304,9 @@ struct App {
     atlas_tree: Arc<Mutex<Option<Result<atlas::AtlasTree, String>>>>,
     atlas_loading: bool,
     atlas_view: atlas::AtlasView,
+    army: Arc<Mutex<Option<Result<conquerors::Army, String>>>>,
+    army_loading: bool,
+    armies_view: armies_view::ArmiesView,
     /// Personnage dont l'équipement, l'historique et le build sont affichés.
     character: Option<String>,
     /// Hauteur réelle de la barre personnage / build (mesurée à l'affichage).
@@ -957,6 +962,9 @@ impl App {
             atlas_tree: Arc::new(Mutex::new(None)),
             atlas_loading: false,
             atlas_view: atlas::AtlasView::default(),
+            army: Arc::new(Mutex::new(None)),
+            army_loading: false,
+            armies_view: armies_view::ArmiesView::default(),
             character: None,
             bar_h: 34.0,
             // Développement : onglet de droite (POE2_TRACKER_SIDE=market).
@@ -984,6 +992,7 @@ impl App {
                 Ok("sorts") => views::Tab::Skills,
                 Ok("talents") => views::Tab::Passives,
                 Ok("atlas") => views::Tab::Atlas,
+                Ok("armees") => views::Tab::Armies,
                 Ok("guide") => views::Tab::Guide,
                 _ => views::Tab::Equipment,
             },
@@ -5097,6 +5106,8 @@ impl App {
             self.stats_view(ui, ui::place(area, scale, ui::VIEW_AREA));
         } else if self.tab == views::Tab::Atlas {
             self.atlas_view(ui, ui::place(area, scale, ui::VIEW_AREA));
+        } else if self.tab == views::Tab::Armies {
+            self.armies_tab(ui, ui::place(area, scale, ui::VIEW_AREA));
         } else if self.tab == views::Tab::Guide {
             self.guide_view(ui, ui::place(area, scale, ui::VIEW_AREA));
         } else {
@@ -5349,6 +5360,31 @@ impl App {
         });
     }
 
+    /// Onglet Armées : troupes, bâtiments, contres et combinaisons de la ligue, lus dans les
+    /// fichiers du jeu une fois, en arrière-plan (puis gardés en cache).
+    fn armies_tab(&mut self, ui: &mut egui::Ui, rect: egui::Rect) {
+        let dim = Color32::GRAY;
+        let rect = rect.intersect(ui.clip_rect());
+        if !self.army_loading {
+            self.army_loading = true;
+            let (slot, cache, game, ctx) = (self.army.clone(), self.cache_dir.clone(), self.config.game_dir.clone(), ui.ctx().clone());
+            std::thread::spawn(move || {
+                let army = conquerors::load(&cache, &game);
+                *slot.lock().unwrap() = Some(army);
+                ctx.request_repaint();
+            });
+        }
+        match &*self.army.lock().unwrap() {
+            None => {
+                ui.put(rect, egui::Label::new(RichText::new(tr!("Lecture des armées dans les fichiers du jeu…")).color(dim)));
+            }
+            Some(Err(e)) => {
+                ui.put(rect, egui::Label::new(RichText::new(tr!("Armées indisponibles : {e}", e)).color(dim)));
+            }
+            Some(Ok(army)) => self.armies_view.show(ui, rect, army, &mut self.passive_icons),
+        }
+    }
+
     /// Onglet Atlas : l'arbre de l'Atlas du jeu, passifs posés allumés (journal du jeu).
     fn atlas_view(&mut self, ui: &mut egui::Ui, rect: egui::Rect) {
         let dim = Color32::GRAY;
@@ -5556,7 +5592,7 @@ impl App {
                         .map(|(_, c)| views::RealTree { passives: &c.passives, sets: &c.passive_sets, attributes: &c.passive_attributes });
                     tree_action = tree.show(ui, r, step, prev, coach.catalog(), icons, key, (*weapon_set).max(1), &tree_jewels, mine, &worn_jewels, edit.then_some(*paint));
                 }
-                views::Tab::Equipment | views::Tab::Stats | views::Tab::Atlas | views::Tab::Guide => {}
+                views::Tab::Equipment | views::Tab::Stats | views::Tab::Atlas | views::Tab::Armies | views::Tab::Guide => {}
             }
         });
         if let Some(a) = tree_action {

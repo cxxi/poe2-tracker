@@ -132,8 +132,8 @@ diagnostic compare simplement à tes pièces.
 
 ## Images et textes du jeu
 
-Le fond de l'écran d'équipement, les icônes de l'arbre de talents, l'arbre de l'Atlas et les
-textes du jeu en français sont **extraits de ton installation du jeu** (`Bundles2` chez Steam,
+Le fond de l'écran d'équipement, les icônes de l'arbre de talents, l'arbre de l'Atlas, les
+armées de la ligue Conquerors of Wraeclast (troupes, bâtiments) et les textes du jeu en français sont **extraits de ton installation du jeu** (`Bundles2` chez Steam,
 `Content.ggpk` en version autonome), en lecture seule, puis gardés en cache. Ils appartiennent à
 Grinding Gear Games : ils ne sont ni dans ce dépôt ni dans les versions publiées.
 

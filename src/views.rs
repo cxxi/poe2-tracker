@@ -100,6 +100,8 @@ pub enum Tab {
     Skills,
     Passives,
     Atlas,
+    /// Armées de la ligue Conquerors of Wraeclast : troupes, bâtiments, contres.
+    Armies,
     /// Textes de l'auteur du build (présentation, variante de l'étape).
     Guide,
 }
@@ -129,7 +131,7 @@ impl SideTab {
 }
 
 impl Tab {
-    pub const ALL: [Tab; 6] = [Tab::Equipment, Tab::Stats, Tab::Skills, Tab::Passives, Tab::Atlas, Tab::Guide];
+    pub const ALL: [Tab; 7] = [Tab::Equipment, Tab::Stats, Tab::Skills, Tab::Passives, Tab::Atlas, Tab::Armies, Tab::Guide];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -138,6 +140,7 @@ impl Tab {
             Tab::Skills => tr!("Aptitudes"),
             Tab::Passives => tr!("Talents"),
             Tab::Atlas => tr!("Atlas"),
+            Tab::Armies => tr!("Armées"),
             Tab::Guide => tr!("Guide"),
         }
     }

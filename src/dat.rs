@@ -20,6 +20,11 @@ impl Dat {
         Some(Dat { data, rows, width, heap })
     }
 
+    /// Largeur d'une ligne, en octets.
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
     fn at(&self, row: usize, col: usize, len: usize) -> Option<&[u8]> {
         if row >= self.rows || col + len > self.width {
             return None;

@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.32
+
+- Nouvel onglet **Armées** pour la ligue Conquerors of Wraeclast : les troupes de chaque camp (Ezomytes, Maraketh, Karui, puis les Sanguar et les troupes sans faction qu'on affronte) avec puissance, vie, dégâts, étiquettes, propriétés et faiblesses ; l'arbre des **bâtiments** (ce qu'ils recrutent ou entraînent, leur coût, et le total de supplies pour obtenir chaque troupe) ; une vue **Contres** qui classe tes troupes face à un ennemi choisi, avec les multiplicateurs du jeu (faiblesses élémentaires, troupes efficaces contre les morts-vivants, les bêtes ou les humains, boucliers contre les tirs, intangibles, hébétement) ; et les **Combinaisons** de soutiens (soins, bonus aux alliés adjacents ou alignés). Les données et les images des troupes et des bâtiments sont lues dans tes fichiers du jeu, comme l'Atlas et les icônes de talents, puis gardées en cache.
+
 ## 0.9.31
 
 - Atlas : l'arbre de l'Atlas se lit de nouveau avec la 1.0. Ses nouveaux nœuds (« RedTowerNotable_ », « WhiteStrongboxSmall3 », « YellowBiomeMultichoice2 »…) ne commencent plus par « Atlas » : ils étaient introuvables (« 206 sur 281 »). Le journal du jeu les compte maintenant comme des passifs de l'Atlas, et non comme des talents du personnage.

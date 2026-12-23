@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.32
+
+- New **Armies** tab for the Conquerors of Wraeclast league: the troops of each side (Ezomytes, Maraketh, Karui, then the Sanguar and the factionless troops you fight) with power, life, damage, tags, properties and weaknesses; the **buildings** tree (what each recruits or trains, its cost, and the total supplies to get each troop); a **Counters** view that ranks your troops against a chosen enemy, using the game's multipliers (elemental weaknesses, troops effective against Undead, Beasts or Humans, shields against ranged fire, intangible troops, daze); and support **Combos** (heals, bonuses to adjacent or aligned allies). The data and the troop and building images are read from your game files, like the Atlas and the passive icons, then cached.
+
 ## 0.9.31
 
 - Atlas: the Atlas tree loads again with 1.0. Its new nodes ("RedTowerNotable_", "WhiteStrongboxSmall3", "YellowBiomeMultichoice2"…) no longer start with "Atlas", so they were missing ("206 of 281"). The game log now counts them as Atlas passives, not as character passives.
