@@ -51,6 +51,9 @@ pub struct Total {
     pub body_inc_from: Vec<(String, f64)>,
     /// Résistances : ce qui s'ajoute au plafond (« +1% to Maximum Fire Resistance »).
     pub max: f64,
+    /// Multiplicateurs « more » (« 30% more Evasion Rating » de Wind Dancer), appliqués après
+    /// le pourcentage augmenté, chacun à part : (source, pourcentage).
+    pub more_from: Vec<(String, f64)>,
 }
 
 impl Total {
@@ -85,11 +88,20 @@ impl Total {
         }
     }
 
-    /// Applique le pourcentage augmenté, arrondi au plus proche (comme PoB).
+    fn add_more(&mut self, slot: &str, v: f64) {
+        self.more_from.push((slot.to_string(), v));
+    }
+
+    /// Produit des multiplicateurs « more » (1 sans aucun).
+    pub fn more(&self) -> f64 {
+        self.more_from.iter().map(|(_, v)| 1.0 + v / 100.0).product()
+    }
+
+    /// Applique le pourcentage augmenté puis les « more », arrondi au plus proche (comme PoB).
     fn apply_inc(&mut self) {
         self.flat = self.value;
-        if self.inc != 0.0 || self.body_inc != 0.0 {
-            self.value = (self.value * (1.0 + self.inc / 100.0) + self.body * self.body_inc / 100.0).round();
+        if self.inc != 0.0 || self.body_inc != 0.0 || !self.more_from.is_empty() {
+            self.value = ((self.value * (1.0 + self.inc / 100.0) + self.body * self.body_inc / 100.0) * self.more()).round();
         }
     }
 }
@@ -406,6 +418,29 @@ fn add_known(sheet: &mut Sheet, slot: &str, template: &str, v: f64) -> bool {
     }
     // Pourcentages augmentés globaux : « 5% increased maximum Life », « 30% increased Global
     // Armour, Evasion and Energy Shield », « 20% increased Armour and Evasion ».
+    // Bonus tant qu'on n'a pas été touché : la feuille du jeu les compte (c'est l'état hors
+    // combat), la fiche aussi. Seulement pour les défenses, la vie et le mana.
+    if let Some(rest) = template.strip_suffix(" if you haven't been Hit Recently")
+        && rest.starts_with("#% increased ")
+        && ["Evasion", "Energy Shield", "Armour", "Defences", "maximum Life", "maximum Mana"].iter().any(|d| rest.ends_with(d) || rest.ends_with(&format!("{d} Rating")))
+    {
+        return add_known(sheet, slot, rest, v);
+    }
+    // Multiplicateurs « more » des défenses, de la vie et du mana.
+    if let Some(rest) = template.strip_prefix("#% more ") {
+        let t = match rest {
+            "Armour" => Some(&mut sheet.defences[0]),
+            "Evasion" | "Evasion Rating" => Some(&mut sheet.defences[1]),
+            "Energy Shield" | "maximum Energy Shield" => Some(&mut sheet.defences[2]),
+            "maximum Life" => Some(&mut sheet.life),
+            "maximum Mana" => Some(&mut sheet.mana),
+            _ => None,
+        };
+        if let Some(t) = t {
+            t.add_more(slot, v);
+            return true;
+        }
+    }
     if let Some(rest) = template.strip_prefix("#% increased ") {
         // Ne vaut que pour l'armure de corps : « 50% increased Energy Shield from Equipped Body
         // Armour ».
@@ -741,6 +776,17 @@ pub fn radius_lines(mods: &[String], radius: f32, socket: &str, taken: &std::col
     out
 }
 
+/// Buffs permanents de gemmes, au format des lignes du jeu, que la feuille du jeu compte
+/// (gemme active hors combat). Wind Dancer : 3 paliers de 10 % « more », quel que soit le niveau
+/// (données de PoB, act_dex.lua).
+const GEM_BUFFS: [(&str, &str); 1] = [("Wind Dancer", "30% more Evasion Rating")];
+
+/// Lignes des buffs des gemmes `names` (noms affichés des gemmes actives).
+pub fn gem_buff_lines<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let names: Vec<&str> = names.into_iter().collect();
+    GEM_BUFFS.iter().filter(|(g, _)| names.contains(g)).map(|(_, l)| l.to_string()).collect()
+}
+
 /// Ajoute à la fiche des lignes venues d'ailleurs que l'équipement (l'arbre de talents), sous le
 /// nom `name`.
 pub fn add_source(sheet: &mut Sheet, name: &str, lines: &[String]) {
@@ -862,6 +908,23 @@ mod tests {
         assert_eq!([s.resistances[0].value, s.resistances[1].value, s.life.value], [55.0, 11.0, 84.0]);
         add_source(&mut s, "Joyaux", &["+1% to Maximum Fire Resistance".to_string()]);
         assert_eq!([s.resistances[0].cap(), s.resistances[1].cap()], [76.0, 75.0]);
+    }
+
+    #[test]
+    fn more_and_not_hit_recently() {
+        // Cas réel (cxxik, 2026-12-26) : 1016 d'évasion et 381 de bouclier d'énergie sur les
+        // pièces ; le jeu affiche 2932 et 933.
+        let mut s = Sheet::default();
+        let tree: Vec<String> = ["72% increased Evasion Rating", "20% increased Evasion Rating if you haven't been Hit Recently", "72% increased maximum Energy Shield", "43% increased maximum Energy Shield"].map(String::from).into();
+        add_source(&mut s, "Arbre", &tree);
+        add_source(&mut s, "Quêtes", &crate::route::bonuses(&["a4_shark_fin".to_string()].into(), &[("a4_shark_fin".to_string(), vec![crate::route::modifiable_options("a4_shark_fin")[0].1.to_string()])].into()).lines);
+        add_source(&mut s, "Gemmes", &gem_buff_lines(["Wind Dancer", "Shroud"]));
+        s.defences[1].add("Pièces", 1009.0);
+        s.defences[2].add("Pièces", 381.0);
+        finish(&mut s, 76, "Acolyte of Chayula");
+        assert_eq!(s.defences[1].value, 2932.0);
+        assert_eq!(s.defences[2].value, 933.0);
+        assert_eq!(s.defences[1].more_from.len(), 1);
     }
 
     #[test]

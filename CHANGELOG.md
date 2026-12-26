@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 0.9.32
+
+- Route : la leçon de l'aileron de requin (acte 4) se choisit à la main, le jeu ne l'écrit pas dans son journal. Clique « à préciser » au bout de la ligne, puis Kaom (+30 % d'armure, d'évasion et de bouclier d'énergie) ou Rakiata. Le choix compte dans les caractéristiques.
+- Caractéristiques : les bonus « tant que tu n'as pas été touché récemment » (évasion, bouclier d'énergie, armure, vie, mana) comptent, comme sur la feuille du jeu.
+- Caractéristiques : les multiplicateurs « more » sont appliqués après les pourcentages augmentés, à commencer par Wind Dancer (+30 % d'évasion « more ») quand la gemme est cochée. Le détail d'un total les montre.
+
 ## 0.9.31
 
 - Atlas : l'arbre de l'Atlas se lit de nouveau avec la 1.0. Ses nouveaux nœuds (« RedTowerNotable_ », « WhiteStrongboxSmall3 », « YellowBiomeMultichoice2 »…) ne commencent plus par « Atlas » : ils étaient introuvables (« 206 sur 281 »). Le journal du jeu les compte maintenant comme des passifs de l'Atlas, et non comme des talents du personnage.

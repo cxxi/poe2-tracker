@@ -76,6 +76,10 @@ fn sources(t: &Total) -> String {
         let inc: Vec<String> = t.body_inc_from.iter().map(|(s, v)| format!("{s} {} %", fmt(*v))).collect();
         out.push(tr!("plus {n} % sur l'armure de corps ({inc})", n = fmt(t.body_inc), inc = inc.join(", ")));
     }
+    if !t.more_from.is_empty() {
+        let more: Vec<String> = t.more_from.iter().map(|(s, v)| format!("{s} {} %", fmt(*v))).collect();
+        out.push(tr!("puis × {k} more ({more})", k = format!("{:.2}", t.more()), more = more.join(", ")));
+    }
     out.join(", ")
 }
 

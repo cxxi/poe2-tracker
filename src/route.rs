@@ -103,7 +103,12 @@ pub fn bonuses(done: &BTreeSet<String>, picks: &BTreeMap<String, Vec<String>>) -
     if done.contains("a2_charm_relics") {
         b.charm_slots += 1;
     }
-    b.lines = FIXED.iter().filter(|(id, _)| done.contains(*id)).map(|(_, l)| l.to_string()).chain(picks.values().flatten().cloned()).collect();
+    b.lines = FIXED
+        .iter()
+        .filter(|(id, _)| done.contains(*id))
+        .map(|(_, l)| l.to_string())
+        .chain(picks.values().flatten().flat_map(|t| t.lines().map(String::from).collect::<Vec<_>>()))
+        .collect();
     b
 }
 
@@ -153,6 +158,12 @@ pub fn modifiable_options(id: &str) -> &'static [(&'static str, &'static str)] {
     match id {
         "a2_charm_relics" => &[(tkey!("Charges"), "30% increased Charm Charges gained"), (tkey!("Durée"), "30% increased Charm Effect Duration")],
         "a4_flask_goddess" => &[(tkey!("Vie"), "30% increased Life Recovery from Flasks"), (tkey!("Mana"), "30% increased Mana Recovery from Flasks")],
+        // Leçon de l'aileron de requin (acte 4) : un choix définitif que le journal du jeu
+        // n'écrit pas. Rakiata donne trois lignes, séparées par des retours à la ligne.
+        "a4_shark_fin" => &[
+            (tkey!("Kaom"), "30% increased Armour, Evasion and Energy Shield"),
+            (tkey!("Rakiata"), "15% of Armour also applies to Elemental Damage\nGain Deflection Rating equal to 12% of Evasion Rating\n12% faster start of Energy Shield Recharge"),
+        ],
         // Trois tatouages des Halls of the Dead : le jeu 1.0 ne les écrit plus dans son journal.
         "a4_tattoos_halls" => &[
             (tkey!("Feu"), "+5% to Fire Resistance"),

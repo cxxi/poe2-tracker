@@ -1164,7 +1164,7 @@ pub fn stats(
             ui.label(format!("{slot} : {}{suffix}", fmt(*v)));
         }
         // Pourcentages augmentés : leurs sources, puis le calcul.
-        if !t.inc_from.is_empty() || !t.body_inc_from.is_empty() {
+        if !t.inc_from.is_empty() || !t.body_inc_from.is_empty() || !t.more_from.is_empty() {
             ui.separator();
             for (slot, v) in &t.inc_from {
                 ui.label(tr!("{slot} : {n} % augmenté", slot, n = fmt(*v)));
@@ -1172,12 +1172,21 @@ pub fn stats(
             for (slot, v) in &t.body_inc_from {
                 ui.label(tr!("{slot} : {n} % augmenté sur l'armure de corps", slot, n = fmt(*v)));
             }
+            for (slot, v) in &t.more_from {
+                ui.label(tr!("{slot} : {n} % more", slot, n = fmt(*v)));
+            }
             let k = format!("{:.2}", 1.0 + t.inc / 100.0);
-            let calc = if t.body_inc_from.is_empty() {
+            let mut calc = if t.body_inc_from.is_empty() {
                 tr!("{flat} × {k} = {total}", flat = fmt(t.flat), k, total = fmt(t.value))
             } else {
                 tr!("{flat} × {k} + {body} × {b} = {total}", flat = fmt(t.flat), k, body = fmt(t.body), b = format!("{:.2}", t.body_inc / 100.0), total = fmt(t.value))
             };
+            // Avec des « more », le facteur s'insère avant le total : « 1016 × 2.22 × 1.30 = 2932 ».
+            if !t.more_from.is_empty()
+                && let Some(eq) = calc.rfind(" = ")
+            {
+                calc.insert_str(eq, &format!(" × {:.2}", t.more()));
+            }
             ui.label(RichText::new(calc).color(Color32::GRAY));
         }
     };

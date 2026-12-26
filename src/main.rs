@@ -5274,16 +5274,21 @@ impl App {
         };
         // Le personnage autour des pièces : talents, récompenses de quête, base et attributs,
         // pourcentages augmentés.
-        let complete = |sheet: &mut stats::Sheet, tree: Option<&Vec<String>>, jewels: &[String]| {
+        // Buffs de gemmes : celles cochées pour ce qui est porté, celles de l'étape pour le build.
+        let step_skills: Vec<String> = shown.and_then(|i| self.coach.as_ref()?.steps.get(i)).map(|s| s.skills.iter().map(|k| k.name.clone()).collect()).unwrap_or_default();
+        let worn_gems = stats::gem_buff_lines(step_skills.iter().map(|n| n.as_str()).filter(|n| self.gear.gems.contains(&gear::gem_key(n, None))));
+        let build_gems = stats::gem_buff_lines(step_skills.iter().map(|n| n.as_str()));
+        let complete = |sheet: &mut stats::Sheet, tree: Option<&Vec<String>>, jewels: &[String], gems: &[String]| {
             if let Some(lines) = tree {
                 stats::add_source(sheet, tr!("Arbre de talents"), lines);
             }
             stats::add_source(sheet, tr!("Joyaux"), jewels);
+            stats::add_source(sheet, tr!("Gemmes"), gems);
             stats::add_source(sheet, tr!("Récompenses de quête"), &quests.lines);
             stats::finish(sheet, level.unwrap_or(1), &class);
         };
         let mut worn = stats::sheet(&self.gear, set);
-        complete(&mut worn, worn_tree.as_ref(), &worn_jewel_lines);
+        complete(&mut worn, worn_tree.as_ref(), &worn_jewel_lines, &worn_gems);
         let step = shown.and_then(|i| self.coach.as_ref()?.steps.get(i));
         let build = step.map(|s| {
             let mut b = stats::build_sheet(
@@ -5293,7 +5298,7 @@ impl App {
                 |b| catalog.as_ref()?.classes.get(b).map(|(c, _)| c.clone()),
                 |b| catalog.as_ref().and_then(|c| c.implicits.get(b).cloned()).unwrap_or_default(),
             );
-            complete(&mut b, build_tree.as_ref(), &build_jewel_lines);
+            complete(&mut b, build_tree.as_ref(), &build_jewel_lines, &build_gems);
             b
         });
         let build_title = step.map(|s| tr!("Build · {step}", step = guide::step_text(&s.label))).unwrap_or_else(|| tr!("Build (aucun)").into());

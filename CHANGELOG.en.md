@@ -1,5 +1,11 @@
 # What's new
 
+## 0.9.32
+
+- Route: the shark fin lesson (act 4) is picked by hand, since the game doesn't write it to its log. Click "to specify" at the end of the line, then Kaom (+30% armour, evasion and energy shield) or Rakiata. The choice counts in the stats.
+- Stats: "if you haven't been Hit Recently" bonuses (evasion, energy shield, armour, life, mana) now count, as on the game's character sheet.
+- Stats: "more" multipliers are applied after increased percentages, starting with Wind Dancer (+30% more evasion) when the gem is ticked. A total's breakdown shows them.
+
 ## 0.9.31
 
 - Atlas: the Atlas tree loads again with 1.0. Its new nodes ("RedTowerNotable_", "WhiteStrongboxSmall3", "YellowBiomeMultichoice2"…) no longer start with "Atlas", so they were missing ("206 of 281"). The game log now counts them as Atlas passives, not as character passives.
