@@ -46,6 +46,9 @@ serveur : sur la machine ; avec le serveur centralisé : à voir).
 
 ## Idées
 
+- **Assistant de craft** : pour un objet voulu, comparer les méthodes de craft (chance de
+  réussite, coût moyen, risque) au prix du même objet sur le trade. Étude :
+  [assistant-craft.md](assistant-craft.md).
 - **Alt + clic sous Linux** : certains bureaux (Deepin, KDE…) réservent Alt + clic au
   déplacement des fenêtres, ce qui bloque la navigation pendant qu'Alt est maintenu pour
   l'autre langue. Piste : accepter aussi Maj maintenu (« [Alt] / [Maj] maintenu »).
