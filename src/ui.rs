@@ -834,6 +834,10 @@ pub struct WornView {
     pub implicits: Vec<String>,
     /// Mods comparés au build : marque, couleur, texte.
     pub mods: Vec<(&'static str, Color32, String)>,
+    /// Origine de chaque mod de `mods` (fracturé, profané, artisanal), vide si inconnue.
+    pub mod_origins: Vec<crate::item::ModOrigin>,
+    /// État de l'objet sous ses mods (corrompu, fracturé…), comme en bas de sa fiche en jeu.
+    pub states: Vec<(String, Color32)>,
     pub runes: Vec<RuneLine>,
     pub empty_sockets: usize,
     /// Correspondance au build, en pourcentage (mods visés), s'il y a de quoi la calculer.
@@ -918,9 +922,43 @@ pub fn body_scale(ui: &egui::Ui) -> f32 {
     egui::TextStyle::Body.resolve(ui.style()).size / 12.5
 }
 
-/// Mods de la pièce équipée (blanc : visés par le build, gris : non), précédés d'une marque s'il y en a.
+/// Corrompu : rouge comme en jeu.
+pub const CORRUPTED: Color32 = Color32::from_rgb(210, 60, 60);
+/// Mod ou objet fracturé : beige doré comme en jeu.
+pub const FRACTURED: Color32 = Color32::from_rgb(170, 150, 105);
+const DESECRATED: Color32 = Color32::from_rgb(170, 125, 200);
+const CRAFTED: Color32 = Color32::from_rgb(140, 160, 230);
+
+/// Étiquette d'origine d'un mod, après son texte : rien pour un mod de la base.
+pub fn origin_tag(o: crate::item::ModOrigin) -> Option<(&'static str, Color32)> {
+    use crate::item::ModOrigin;
+    match o {
+        ModOrigin::Base => None,
+        ModOrigin::Fractured => Some((tr!("fracturé"), FRACTURED)),
+        ModOrigin::Desecrated => Some((tr!("profané"), DESECRATED)),
+        ModOrigin::Crafted => Some((tr!("artisanal"), CRAFTED)),
+    }
+}
+
+/// État d'un objet, dans l'ordre du jeu : corrompu, fracturé, reflet de miroir, sanctifié.
+pub fn item_states(it: &Item) -> Vec<(String, Color32)> {
+    [
+        (it.corrupted, tr!("Corrompu"), CORRUPTED),
+        (it.fractured, tr!("Objet fracturé"), FRACTURED),
+        (it.mirrored, tr!("Reflet (miroir)"), Color32::from_rgb(120, 200, 220)),
+        (it.sanctified, tr!("Sanctifié"), Color32::from_rgb(230, 210, 140)),
+    ]
+    .into_iter()
+    .filter(|(on, _, _)| *on)
+    .map(|(_, t, c)| (t.to_string(), c))
+    .collect()
+}
+
+/// Mods de la pièce équipée (blanc : visés par le build, gris : non), précédés d'une marque s'il y en a,
+/// suivis de leur origine (fracturé, profané, artisanal), puis l'état de l'objet (corrompu…).
 pub fn worn_mods(ui: &mut egui::Ui, w: &WornView) {
     let font = egui::TextStyle::Body.resolve(ui.style());
+    let small = FontId::proportional(font.size * 0.85);
     // Lignes coupées en deux par le jeu : recollées si c'est ainsi qu'elles se traduisent.
     let texts: Vec<String> = w.mods.iter().map(|(_, _, l)| l.clone()).collect();
     for (i, line) in gametext::lines(&texts) {
@@ -930,7 +968,13 @@ pub fn worn_mods(ui: &mut egui::Ui, w: &WornView) {
             job.append(&format!("{mark}  "), 0.0, egui::TextFormat::simple(font.clone(), *color));
         }
         job.append(&line, 0.0, egui::TextFormat::simple(font.clone(), *color));
+        if let Some((tag, c)) = w.mod_origins.get(i).copied().and_then(origin_tag) {
+            job.append(&format!("  {tag}"), 0.0, egui::TextFormat::simple(small.clone(), c));
+        }
         ui.label(job);
+    }
+    for (state, color) in &w.states {
+        ui.label(RichText::new(state).color(*color).strong());
     }
 }
 
@@ -1088,14 +1132,23 @@ pub fn worn_width(ui: &egui::Ui, w: &WornView) -> f32 {
     let header = w.props.iter().map(|p| text_w(&joined(p), small)).chain(w.implicits.iter().map(|l| text_w(&gametext::implicit(l), small))).fold(title, f32::max);
     // Image (au plus 80 px) et son écart avec le texte.
     let header = header + w.image.as_ref().map_or(0.0, |_| 90.0);
-    let mods = w.mods.iter().map(|(m, _, l)| text_w(&format!("{m}  {}", gametext::line(l)), 14.0)).fold(0.0_f32, f32::max);
+    let mods = w
+        .mods
+        .iter()
+        .enumerate()
+        .map(|(i, (m, _, l))| {
+            let tag = w.mod_origins.get(i).copied().and_then(origin_tag).map_or(String::new(), |(t, _)| format!("  {t}"));
+            text_w(&format!("{m}  {}{tag}", gametext::line(l)), 14.0)
+        })
+        .chain(w.states.iter().map(|(s, _)| text_w(s, 14.0)))
+        .fold(0.0_f32, f32::max);
     let runes = w.runes.iter().chain(&w.suggestions).map(|r| 30.0 + text_w(&format!("{}{}", gametext::name(&r.name), r.rest), 14.0)).fold(0.0_f32, f32::max);
     header.max(mods).max(runes) + 8.0
 }
 
 pub fn worn_column(ui: &mut egui::Ui, w: &WornView) {
     worn_header(ui, "hover_worn", w);
-    if !w.mods.is_empty() {
+    if !w.mods.is_empty() || !w.states.is_empty() {
         ui.separator();
         worn_mods(ui, w);
     }

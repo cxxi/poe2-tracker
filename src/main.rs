@@ -2040,14 +2040,20 @@ impl App {
         // Mods de la pièce telle qu'elle est (la comparaison est côté recommandation) : en blanc
         // ceux que le build vise, en gris les autres.
         let targets: Vec<String> = card.map(|b| b.lines.iter().map(|(l, _)| trade::template(l).0).collect()).unwrap_or_default();
-        let mods = it
+        let shown: Vec<(&String, item::ModOrigin)> = it
             .mods
             .iter()
             .zip(&it.mod_kinds)
-            .filter(|(_, k)| matches!(k, item::ModKind::Explicit | item::ModKind::Enchant))
+            .zip(it.mod_origins.iter().copied().chain(std::iter::repeat(item::ModOrigin::Base)))
+            .filter(|((_, k), _)| matches!(k, item::ModKind::Explicit | item::ModKind::Enchant))
+            .map(|((m, _), o)| (m, o))
+            .collect();
+        let mod_origins = shown.iter().map(|(_, o)| *o).collect();
+        let mods = shown
+            .iter()
             .map(|(m, _)| {
                 let wanted = targets.is_empty() || targets.contains(&trade::template(m).0);
-                ("", if wanted { Color32::from_gray(225) } else { Color32::from_gray(120) }, m.clone())
+                ("", if wanted { Color32::from_gray(225) } else { Color32::from_gray(120) }, (*m).clone())
             })
             .collect();
         // Châsses vides : à remplir ; si le build n'y conseille rien, les augments qui collent à ses
@@ -2148,6 +2154,8 @@ impl App {
             props,
             implicits,
             mods,
+            mod_origins,
+            states: ui::item_states(it),
             runes,
         }
     }
@@ -2185,6 +2193,8 @@ impl App {
                 .chain(text.mods.iter().cloned())
                 .map(|m| ("", Color32::from_gray(225), m))
                 .collect(),
+            mod_origins: vec![],
+            states: vec![],
             runes: vec![],
             empty_sockets: 0,
             score: None,
@@ -2215,6 +2225,8 @@ impl App {
             props,
             implicits: catalog.as_ref().and_then(|c| c.implicits.get(name).cloned()).unwrap_or_default(),
             mods: vec![],
+            mod_origins: vec![],
+            states: vec![],
             runes: vec![],
             empty_sockets: 0,
             score: None,

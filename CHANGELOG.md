@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 0.9.33
+
+- Équipement : la fiche d'une pièce montre son état sous ses mods, comme en jeu : corrompu (en rouge), objet fracturé, reflet de miroir, sanctifié.
+- Équipement : chaque mod porte son origine en petit après son texte : fracturé, profané ou artisanal.
+
 ## 0.9.32
 
 - Route : la leçon de l'aileron de requin (acte 4) se choisit à la main, le jeu ne l'écrit pas dans son journal. Clique « à préciser » au bout de la ligne, puis Kaom (+30 % d'armure, d'évasion et de bouclier d'énergie) ou Rakiata. Le choix compte dans les caractéristiques.

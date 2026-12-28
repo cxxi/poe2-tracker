@@ -797,7 +797,7 @@ type Shared = Arc<Mutex<HashMap<String, Estimate>>>;
 /// Travail du fil de trade : une estimation, ou la lecture de la boutique du joueur. Un seul fil
 /// pour les deux : les limites de débit du site sont les mêmes.
 enum Job {
-    Estimate(Item),
+    Estimate(Box<Item>),
     Shop { account: String, reply: Sender<ShopResult> },
 }
 
@@ -847,7 +847,7 @@ impl Trade {
             return; // déjà estimé
         }
         r.insert(it.raw.clone(), Estimate::Pending(tr!("en file d'attente").into()));
-        let _ = self.tx.send(Job::Estimate(it.clone()));
+        let _ = self.tx.send(Job::Estimate(Box::new(it.clone())));
     }
 
     /// Lit les annonces du compte `account` (sa boutique) ; le résultat arrive sur le canal rendu.
@@ -865,7 +865,7 @@ impl Trade {
         } else {
             self.results.lock().unwrap().insert(it.raw.clone(), Estimate::Pending(tr!("en file d'attente").into()));
         }
-        let _ = self.tx.send(Job::Estimate(it.clone()));
+        let _ = self.tx.send(Job::Estimate(Box::new(it.clone())));
     }
 
     /// Estimation relancée en cours pour cet objet : son étape (« recherche… »).
@@ -891,7 +891,7 @@ fn worker(rx: Receiver<Job>, shared: Shared, refreshing: Arc<Mutex<HashMap<Strin
     let mut queue: VecDeque<Item> = VecDeque::new();
     let mut shops: VecDeque<(String, Sender<ShopResult>)> = VecDeque::new();
     let push = |job: Job, queue: &mut VecDeque<Item>, shops: &mut VecDeque<(String, Sender<ShopResult>)>| match job {
-        Job::Estimate(it) => queue.push_back(it),
+        Job::Estimate(it) => queue.push_back(*it),
         Job::Shop { account, reply } => shops.push_back((account, reply)),
     };
     loop {

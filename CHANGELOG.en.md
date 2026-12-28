@@ -1,5 +1,10 @@
 # What's new
 
+## 0.9.33
+
+- Gear: an item's card shows its state below its mods, as in game: corrupted (in red), fractured item, mirrored, sanctified.
+- Gear: each mod shows its origin in small text after it: fractured, desecrated or crafted.
+
 ## 0.9.32
 
 - Route: the shark fin lesson (act 4) is picked by hand, since the game doesn't write it to its log. Click "to specify" at the end of the line, then Kaom (+30% armour, evasion and energy shield) or Rakiata. The choice counts in the stats.

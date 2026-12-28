@@ -83,6 +83,42 @@ pub enum ModKind {
     Enchant,
 }
 
+/// D'où vient un mod, pour l'affichage : la base de l'objet, une fracture (fixe), une profanation
+/// ou un craft.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ModOrigin {
+    #[default]
+    Base,
+    Fractured,
+    Desecrated,
+    Crafted,
+}
+
+fn origin_from_annotation(line: &str) -> ModOrigin {
+    if line.contains("Fractured") {
+        ModOrigin::Fractured
+    } else if line.contains("Desecrated") {
+        ModOrigin::Desecrated
+    } else if line.contains("Crafted") {
+        ModOrigin::Crafted
+    } else {
+        ModOrigin::Base
+    }
+}
+
+/// Format simple (Ctrl+C sans détails) : "+10% to Cold Resistance (fractured)".
+fn origin_from_suffix(line: &str) -> Option<ModOrigin> {
+    if line.ends_with("(fractured)") {
+        Some(ModOrigin::Fractured)
+    } else if line.ends_with("(desecrated)") {
+        Some(ModOrigin::Desecrated)
+    } else if line.ends_with("(crafted)") {
+        Some(ModOrigin::Crafted)
+    } else {
+        None
+    }
+}
+
 fn kind_from_annotation(line: &str) -> ModKind {
     if line.contains("Implicit") {
         ModKind::Implicit
@@ -125,10 +161,16 @@ pub struct Item {
     pub mods: Vec<String>,
     /// Origine de chaque mod de `mods` (même ordre).
     pub mod_kinds: Vec<ModKind>,
+    /// Origine de chaque mod de `mods` pour l'affichage (même ordre).
+    pub mod_origins: Vec<ModOrigin>,
     pub granted_skills: Vec<String>,
     /// Châsses de l'objet, d'après sa ligne « Sockets: » (corruption comprise).
     pub sockets: usize,
     pub corrupted: bool,
+    /// « Fractured Item » : au moins un mod fixé, qu'aucune monnaie ne retire.
+    pub fractured: bool,
+    pub mirrored: bool,
+    pub sanctified: bool,
     pub unidentified: bool,
     pub raw: String,
 }
@@ -211,15 +253,20 @@ pub fn parse(text: &str) -> Option<Item> {
         props: BTreeMap::new(),
         mods: Vec::new(),
         mod_kinds: Vec::new(),
+        mod_origins: Vec::new(),
         granted_skills: Vec::new(),
         sockets: 0,
         corrupted: false,
+        fractured: false,
+        mirrored: false,
+        sanctified: false,
         unidentified: false,
         raw: text.to_string(),
     };
 
     for section in &sections[1..] {
         let mut kind = ModKind::Explicit;
+        let mut origin = ModOrigin::Base;
         let mut boost = 0.0;
         for line in section {
             let line = line.trim();
@@ -228,6 +275,7 @@ pub fn parse(text: &str) -> Option<Item> {
             }
             if ANNOTATION.is_match(line) {
                 kind = kind_from_annotation(line);
+                origin = origin_from_annotation(line);
                 boost = BOOST.captures(line).map_or(0.0, |m| num(&m[1]));
                 continue;
             }
@@ -242,6 +290,12 @@ pub fn parse(text: &str) -> Option<Item> {
                 item.granted_skills.push(v.trim().to_string());
             } else if line == "Corrupted" {
                 item.corrupted = true;
+            } else if line == "Fractured Item" {
+                item.fractured = true;
+            } else if line == "Mirrored" {
+                item.mirrored = true;
+            } else if line == "Sanctified" {
+                item.sanctified = true;
             } else if line == "Unidentified" {
                 item.unidentified = true;
             } else if let Some(m) = RECOVERS.captures(line) {
@@ -300,17 +354,61 @@ pub fn parse(text: &str) -> Option<Item> {
                 break;
             } else {
                 item.mod_kinds.push(kind_from_suffix(line).unwrap_or(kind));
+                item.mod_origins.push(origin_from_suffix(line).unwrap_or(origin));
                 let m = clean_mod(line);
                 item.mods.push(if boost > 0.0 { boosted(&m, boost) } else { m });
             }
         }
     }
+    item.fractured |= item.mod_origins.contains(&ModOrigin::Fractured);
     Some(item)
 }
 
 #[cfg(test)]
 pub mod tests {
     use super::*;
+
+    #[test]
+    fn mod_origins_and_item_states() {
+        let it = parse("Item Class: Daggers
+Rarity: Rare
+Entropy Spiker
+Ritual Dagger
+--------
+Quality: +20% (augmented)
+Physical Damage: 99-220 (augmented)
+--------
+Item Level: 81
+--------
+18% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Ambushing Hits with this Weapon inflict Corrupted Blood on
+Hit equal to 28(21-37)% of Damage dealt
+--------
+{ Fractured Prefix Modifier \"Freezing\" (Tier: 6) — Damage, Elemental, Cold, Attack }
+Adds 20(17-20) to 28(26-32) Cold Damage
+{ Prefix Modifier \"Dictator's\" (Tier: 1) — Damage, Physical, Attack }
+79(75-79)% increased Physical Damage
+{ Desecrated Prefix Modifier \"Razor-sharp\" (Tier: 3) — Damage, Physical, Attack }
+Adds 22(16-24) to 40(28-42) Physical Damage
+{ Crafted Suffix Modifier \"of Infamy\" (Tier: 2) — Attack, Speed }
+24(23-25)% increased Attack Speed
+--------
+Corrupted
+--------
+Fractured Item")
+        .unwrap();
+        assert!(it.corrupted && it.fractured && !it.mirrored && !it.sanctified);
+        assert_eq!(it.mods.len(), it.mod_origins.len());
+        let origin = |m: &str| it.mod_origins[it.mods.iter().position(|x| x.starts_with(m)).unwrap()];
+        assert_eq!(origin("Adds 20 to 28 Cold"), ModOrigin::Fractured);
+        assert_eq!(origin("79% increased"), ModOrigin::Base);
+        assert_eq!(origin("Adds 22 to 40"), ModOrigin::Desecrated);
+        assert_eq!(origin("24% increased Attack Speed"), ModOrigin::Crafted);
+        assert_eq!(origin("18% increased"), ModOrigin::Base);
+        assert!(!it.mods.iter().any(|m| m.contains("Fractured Item") || m == "Corrupted"));
+    }
 
     #[test]
     fn jewel_without_flavour_or_instructions() {
