@@ -208,13 +208,15 @@ fn num(text: &str) -> f64 {
     text.replace(',', ".").parse().unwrap_or(0.0)
 }
 
-/// La dernière section des uniques est un texte d'ambiance, pas des mods.
-fn is_flavour(section: &[&str]) -> bool {
+/// La dernière section des uniques est un texte d'ambiance, pas des mods. Copié avec Ctrl+Alt+C,
+/// un unique annote tous ses mods (`annotated`) : une section sans annotation ni chiffre y est
+/// donc l'ambiance, même si elle contient un mot de mod (« to halt », « Grants »…).
+fn is_flavour(section: &[&str], annotated: bool) -> bool {
     if section.iter().any(|l| ANNOTATION.is_match(l.trim())) {
         return false; // section annotée par le jeu : ce sont des mods
     }
     let joined = section.join(" ");
-    !joined.chars().any(|c| c.is_ascii_digit()) && !MOD_WORD.is_match(&joined)
+    !joined.chars().any(|c| c.is_ascii_digit()) && (annotated || !MOD_WORD.is_match(&joined))
 }
 
 pub fn parse(text: &str) -> Option<Item> {
@@ -242,6 +244,8 @@ pub fn parse(text: &str) -> Option<Item> {
         "Currency" => Rarity::Currency,
         _ => Rarity::Other,
     };
+    let annotated_unique =
+        rarity == Rarity::Unique && sections.iter().flatten().any(|l| ANNOTATION.is_match(l.trim()));
     let mut item = Item {
         item_class: field("Item Class:"),
         rarity,
@@ -350,7 +354,7 @@ pub fn parse(text: &str) -> Option<Item> {
                     let key = if &m[1] == "Attacks per Second" { "aps" } else { "crit" };
                     item.props.insert(key.into(), num(&m[2]));
                 }
-            } else if is_flavour(section) {
+            } else if is_flavour(section, annotated_unique) {
                 break;
             } else {
                 item.mod_kinds.push(kind_from_suffix(line).unwrap_or(kind));
@@ -440,6 +444,29 @@ Small Passive Skills in Radius also grant 1(1-2)% increased Cold Damage
 Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.")
         .unwrap();
         assert_eq!(rare.mods.len(), 1);
+        // Ambiance avec des mots de mod (« to »), sur un unique copié avec ses annotations.
+        let pale = parse("Item Class: Jewels
+Rarity: Unique
+Pale Sovereign's Demand
+Diamond
+--------
+Limited to: 1
+--------
+Item Level: 82
+--------
+{ Unique Modifier }
+Grants Lesser Wasting Affinity(...) — Unscalable Value
+{ Unique Modifier }
+Grants Moderate Idolatry Affinity(...) — Unscalable Value
+--------
+Her endeavours to halt the Waking Decay demanded blood,
+and the nations fell over themselves to answer her call.
+Each offering was a new thread to unravel the Flaw of Flesh,
+though treading new ground does result in some failures...
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.")
+        .unwrap();
+        assert_eq!(pale.mods.len(), 2, "{:?}", pale.mods);
     }
 
     pub const DUSK_VIGIL: &str = "Item Class: Staves

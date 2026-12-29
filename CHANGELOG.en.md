@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.34
+
+- Jewels: the flavour text of a unique copied with Ctrl+Alt+C no longer counts as mods, even when it contains "to" or "Grants" (Pale Sovereign's Demand).
+
 ## 0.9.33
 
 - Gear: an item's card shows its state below its mods, as in game: corrupted (in red), fractured item, mirrored, sanctified.

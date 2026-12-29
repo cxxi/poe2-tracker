@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.34
+
+- Joyaux : le texte d'ambiance d'un unique copié avec Ctrl+Alt+C n'est plus compté comme des mods, même s'il contient « to » ou « Grants » (Pale Sovereign's Demand).
+
 ## 0.9.33
 
 - Équipement : la fiche d'une pièce montre son état sous ses mods, comme en jeu : corrompu (en rouge), objet fracturé, reflet de miroir, sanctifié.
