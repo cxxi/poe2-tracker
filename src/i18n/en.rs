@@ -401,6 +401,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Ajoute le build que tu suis pour voir ici ses aptitudes, son arbre de talents et son ascendance, étape par étape.", "Add the build you follow to see its skills, passive tree and ascendancy here, step by step."),
     ("Colle le lien de sa page sur Mobalytics ou Kami-labs.", "Paste the link of its page on Mobalytics or Kami-labs."),
     ("{slot} n'est plus suivi", "{slot} is no longer tracked"),
+    ("Échangé : {a} ↔ {b}", "Swapped: {a} ↔ {b}"),
     ("sans valeur", "worthless"),
     ("incertain", "uncertain"),
     ("prix inconnu", "unknown price"),

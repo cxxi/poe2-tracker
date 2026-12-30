@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.35
+
+- Equipment: drag a piece onto another slot to swap them (rings, charms, weapons between set I and set II or between hands). Green outline if it fits, red otherwise.
+
 ## 0.9.34
 
 - Jewels: the flavour text of a unique copied with Ctrl+Alt+C no longer counts as mods, even when it contains "to" or "Grants" (Pale Sovereign's Demand).

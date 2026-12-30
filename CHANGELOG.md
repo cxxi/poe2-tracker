@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.35
+
+- Équipement : glisser une pièce sur une autre case l'y échange (anneaux, charmes, armes du set I au set II ou d'une main à l'autre). Liseré vert si elle peut y aller, rouge sinon.
+
 ## 0.9.34
 
 - Joyaux : le texte d'ambiance d'un unique copié avec Ctrl+Alt+C n'est plus compté comme des mods, même s'il contient « to » ou « Grants » (Pale Sovereign's Demand).

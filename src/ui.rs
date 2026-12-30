@@ -186,6 +186,17 @@ pub const MOD_COLOR: Color32 = Color32::from_rgb(136, 136, 255);
 const SLOT_FILL: Color32 = Color32::from_rgb(22, 20, 18);
 const SLOT_EMPTY_STROKE: Color32 = Color32::from_rgb(70, 62, 50);
 
+/// Charge du glisser-déposer de la grille : la case d'où vient la pièce glissée.
+#[derive(Clone, Copy)]
+pub struct DraggedSlot(pub Slot);
+
+/// Liseré d'une case survolée par une pièce glissée : vert si elle peut y aller, rouge sinon.
+pub fn drop_hint(ui: &egui::Ui, rect: Rect, ok: bool) {
+    let color = if ok { Color32::from_rgb(110, 200, 110) } else { Color32::from_rgb(220, 80, 70) };
+    let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("drop_hint"));
+    ui.ctx().layer_painter(layer).rect_stroke(rect.expand(1.0), CornerRadius::same(3), Stroke::new(2.5_f32, color), StrokeKind::Outside);
+}
+
 pub enum SlotAction {
     None,
     Clear,
@@ -259,8 +270,16 @@ pub fn slot(
     worn: Option<&WornView>,
 ) -> SlotAction {
     let id = ui.id().with(("slot", slot));
-    let resp = ui.interact(rect, id, Sense::click());
-    let hovered = resp.hovered() && !over_star(ui, rect, star);
+    // Une pièce suivie se glisse sur une autre case (échange : voir `DraggedSlot`).
+    let sense = if item.is_some() { Sense::click_and_drag() } else { Sense::click() };
+    let resp = ui.interact(rect, id, sense);
+    // Pendant un glisser, pas d'infobulle ni de croix : elles cacheraient les cases.
+    let carrying = egui::DragAndDrop::has_any_payload(ui.ctx());
+    let hovered = resp.hovered() && !over_star(ui, rect, star) && !carrying;
+    if item.is_some() {
+        resp.dnd_set_drag_payload(DraggedSlot(slot));
+    }
+    let dragging = resp.dragged();
     let painter = ui.painter();
     // Sur le fond du jeu, on masque la silhouette de l'emplacement sous un objet suivi, et sous
     // la pièce recommandée d'une case vide (elle se confondrait avec la silhouette).
@@ -281,7 +300,12 @@ pub fn slot(
     let small = rect.height() < 40.0;
     match (item, texture) {
         (Some(_), Some(tex)) => {
-            paint_texture(painter, rect, tex, Color32::WHITE);
+            // Pièce glissée : estompée dans sa case, et suit le pointeur au-dessus du reste.
+            paint_texture(painter, rect, tex, if dragging { Color32::from_white_alpha(70) } else { Color32::WHITE });
+            if let (true, Some(pos)) = (dragging, ui.ctx().pointer_interact_pos()) {
+                let layer = egui::LayerId::new(egui::Order::Tooltip, id.with("dragged"));
+                paint_texture(&ui.ctx().layer_painter(layer), Rect::from_center_size(pos, rect.size()), tex, Color32::from_white_alpha(220));
+            }
             if let Some(v) = sockets {
                 paint_sockets(painter, rect, v);
             }
@@ -317,7 +341,7 @@ pub fn slot(
     // une fois la fiche ouverte, il laisse place à une croix pour ne plus suivre la pièce.
     // Le pointeur est suivi sur toute la case (croix comprise), pas seulement sur sa zone
     // de clic, sinon passer sur la croix relancerait l'indicateur.
-    let inside = ui.rect_contains_pointer(rect) && !over_star(ui, rect, star);
+    let inside = ui.rect_contains_pointer(rect) && !over_star(ui, rect, star) && !carrying;
     let since_id = id.with("hover_since");
     // Même taille et même marge que l'étoile d'unique, dans le coin opposé.
     let hit = clear_rect(rect);

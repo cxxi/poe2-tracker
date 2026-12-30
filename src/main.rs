@@ -5827,6 +5827,8 @@ impl App {
         };
         // Set d'armes : l'arme et la main gauche affichées suivent le set choisi.
         let marked = [1u8, 2].map(|n| wanted.iter().any(|(s, _)| [Slot::Weapon.in_set(n), Slot::Offhand.in_set(n)].contains(s)));
+        // Cases où lâcher une pièce glissée (glisser-déposer : échange).
+        let mut targets: Vec<(egui::Rect, Slot)> = vec![];
         let mut new_set = set;
         let [x, y, h] = ui::SET_SWITCH;
         ui::set_tabs(ui, area.min + Vec2::new(x, y) * scale, h * scale, "set_switch", &mut new_set, marked, false);
@@ -5840,6 +5842,7 @@ impl App {
             // Sur le fond du jeu, la case tient dans la bordure dessinée autour d'elle.
             let rect = ui::place(area, scale, ui::layout(slot));
             let rect = if framed { rect } else { rect.shrink(ui::slot_inset(slot) * scale) };
+            targets.push((rect, slot));
             if item.is_none() {
                 if base == Slot::Offhand && two_handed {
                     let weapon_tex = self.gear.item(Slot::Weapon.in_set(set)).and_then(|w| self.assets.texture(&w));
@@ -5879,6 +5882,7 @@ impl App {
         for base in [Slot::Weapon, Slot::Offhand] {
             let slot = base.in_set(other);
             let rect = ui::place(area, scale, ui::mini_layout(base));
+            targets.push((rect, slot));
             let item = self.gear.item(slot);
             if item.is_none() && base == Slot::Offhand && other_two_handed {
                 let weapon_tex = self.gear.item(Slot::Weapon.in_set(other)).and_then(|w| self.assets.texture(&w));
@@ -5903,6 +5907,21 @@ impl App {
             }
             star(ui, rect, slot);
             self.flash(ui, rect, slot);
+        }
+        if let Some(from) = egui::DragAndDrop::payload::<ui::DraggedSlot>(ui.ctx()).map(|p| p.0) {
+            let over = targets.iter().find(|(r, s)| *s != from && ui.rect_contains_pointer(*r));
+            if let Some(&(rect, to)) = over {
+                let ok = self.gear.can_swap(from, to);
+                ui::drop_hint(ui, rect, ok);
+                if ui.input(|i| i.pointer.any_released()) {
+                    egui::DragAndDrop::clear_payload(ui.ctx());
+                    if ok && self.gear.swap(from, to) {
+                        let _ = self.gear.save();
+                        self.equip_flash = Some((to, Instant::now()));
+                        self.say(tr!("Échangé : {a} ↔ {b}", a = from.place(), b = to.place()));
+                    }
+                }
+            }
         }
         self.gear.set = new_set;
         if let Some(slot) = open_detail.or(clicked) {

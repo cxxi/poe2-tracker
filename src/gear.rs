@@ -351,6 +351,54 @@ impl Gear {
         }
     }
 
+    /// Les cases après avoir glissé la pièce de `a` sur `b` : les deux pièces s'échangent (ou
+    /// celle de `a` y passe, si `b` est vide). `None` si l'une n'y va pas : classe d'objet,
+    /// charme fermé, ou arme à deux mains qui se retrouverait avec une main gauche. Échanger les
+    /// armes des deux sets emmène les mains gauches avec elles quand il le faut.
+    fn swapped(&self, a: Slot, b: Slot) -> Option<BTreeMap<Slot, String>> {
+        let (ia, ib) = (self.item(a), self.item(b));
+        if a == b || ia.is_none() && ib.is_none() {
+            return None;
+        }
+        let open = self.charm_slots().unwrap_or(CHARMS.len()).max(1);
+        let usable = |s: Slot| CHARMS.iter().position(|c| *c == s).is_none_or(|i| i < open);
+        let fits = |it: &Option<Item>, s: Slot| it.as_ref().is_none_or(|i| Self::fits(i, s));
+        if !usable(a) || !usable(b) || !fits(&ia, b) || !fits(&ib, a) {
+            return None;
+        }
+        let mut slots = self.slots.clone();
+        let (va, vb) = (slots.remove(&a), slots.remove(&b));
+        slots.extend(va.map(|v| (b, v)).into_iter().chain(vb.map(|v| (a, v))));
+        let clash = |slots: &BTreeMap<Slot, String>| {
+            [1u8, 2].into_iter().any(|set| {
+                let two_handed = slots.get(&Slot::Weapon.in_set(set)).and_then(|t| item::parse(t)).is_some_and(|w| kind_of(&w.item_class) == Some(Kind::TwoHanded));
+                two_handed && slots.contains_key(&Slot::Offhand.in_set(set))
+            })
+        };
+        if clash(&slots) && matches!((a, b), (Slot::Weapon, Slot::Weapon2) | (Slot::Weapon2, Slot::Weapon)) {
+            let (o1, o2) = (slots.remove(&Slot::Offhand), slots.remove(&Slot::Offhand2));
+            slots.extend(o1.map(|v| (Slot::Offhand2, v)).into_iter().chain(o2.map(|v| (Slot::Offhand, v))));
+        }
+        (!clash(&slots)).then_some(slots)
+    }
+
+    /// La pièce de `a` peut-elle être glissée sur `b` ? Voir `swap`.
+    pub fn can_swap(&self, a: Slot, b: Slot) -> bool {
+        self.swapped(a, b).is_some()
+    }
+
+    /// Glisser-déposer de la grille : échange les pièces de `a` et `b` (anneaux, charmes, armes
+    /// d'un set à l'autre ou d'une main à l'autre). Faux si l'échange n'est pas possible.
+    pub fn swap(&mut self, a: Slot, b: Slot) -> bool {
+        match self.swapped(a, b) {
+            Some(slots) => {
+                self.slots = slots;
+                true
+            }
+            None => false,
+        }
+    }
+
     /// Une copie au texte identique est-elle forcément la même pièce ? Oui pour une rare (nom
     /// et mods tirés au hasard) ; non pour une pièce normale ou magique, ou un unique : deux
     /// exemplaires peuvent se copier pareil (deux dagues normales de même base).
@@ -588,5 +636,43 @@ mod tests {
             "Item Class: Belts\nRarity: Rare\nTether\nRawhide Belt\n--------\nItem Level: 8\n--------\n{ Implicit Modifier — Charm }\nHas 1 Charm Slot",
         ).unwrap());
         assert_eq!(g.equip(&stone), Equipped::Placed { slot: Slot::Charm1, replaced: None });
+    }
+
+    #[test]
+    fn drag_swaps_rings_charms_and_weapon_sets() {
+        let mut g = gear();
+        let (a, b) = (ring("Ring A", 30), ring("Ring B", 40));
+        g.place(Slot::RingLeft, &a);
+        g.place(Slot::RingRight, &b);
+        assert!(g.swap(Slot::RingLeft, Slot::RingRight));
+        assert_eq!(g.slots[&Slot::RingLeft], b.raw);
+        assert_eq!(g.slots[&Slot::RingRight], a.raw);
+        // Un anneau ne va pas dans un charme, et deux cases vides n'échangent rien.
+        assert!(!g.can_swap(Slot::RingLeft, Slot::Charm1) && !g.can_swap(Slot::Helmet, Slot::Gloves));
+        // Charme déplacé vers une case vide, pas vers une case que la ceinture n'ouvre pas.
+        let stone = item::parse(STONE_CHARM).unwrap();
+        g.place(Slot::Charm1, &stone);
+        assert!(g.swap(Slot::Charm1, Slot::Charm3));
+        assert_eq!(g.slots.get(&Slot::Charm3), Some(&stone.raw));
+        g.equip(&item::parse(
+            "Item Class: Belts\nRarity: Rare\nTether\nRawhide Belt\n--------\nItem Level: 8\n--------\n{ Implicit Modifier — Charm }\nHas 1 Charm Slot",
+        ).unwrap());
+        g.swap(Slot::Charm3, Slot::Charm1);
+        assert!(!g.can_swap(Slot::Charm1, Slot::Charm2));
+
+        // Dague et main gauche d'un set à l'autre ; le bâton à deux mains emmène la main gauche.
+        let dagger = item::parse("Item Class: Daggers\nRarity: Rare\nNew\nGlass Shank\n--------\nPhysical Damage: 5-5\n").unwrap();
+        let mut w = gear();
+        w.place(Slot::Weapon, &dagger);
+        w.slots.insert(Slot::Offhand, "focus".into());
+        w.place(Slot::Weapon2, &item::parse(DUSK_VIGIL).unwrap());
+        // Le bâton ne va pas en main gauche ; la dague ne s'y glisse pas sous le bâton.
+        assert!(!w.can_swap(Slot::Weapon2, Slot::Offhand) && !w.can_swap(Slot::Weapon, Slot::Offhand2));
+        assert!(w.swap(Slot::Weapon, Slot::Weapon2));
+        assert!(w.two_handed_in(1) && !w.slots.contains_key(&Slot::Offhand));
+        assert_eq!(w.slots.get(&Slot::Offhand2).map(String::as_str), Some("focus"));
+        assert_eq!(w.slots.get(&Slot::Weapon2), Some(&dagger.raw));
+        // Main gauche glissée sous le bâton : refusé.
+        assert!(!w.can_swap(Slot::Offhand2, Slot::Offhand));
     }
 }
