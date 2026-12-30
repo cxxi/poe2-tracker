@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.36
+
+- Maps: The Well of Souls and the Monastery of the Keepers are camps, no longer counted as a boss or a map. Camp visits counted before (Hilda's Campsite, Ruins of Kingsmarch…) are removed from the total and the opened maps.
+
 ## 0.9.35
 
 - Equipment: drag a piece onto another slot to swap them (rings, charms, weapons between set I and set II or between hands). Green outline if it fits, red otherwise.

@@ -37,11 +37,15 @@ pub enum Place {
 
 /// Camps de l'endgame (PNJ, quêtes de l'Atlas) au code de map : comme une ville. Kingsmarch,
 /// Caer Tarth et The Withered Willow mènent à une sous-zone de boss, pas encore suivie à part.
-/// Le monastère de Chayula et les ruines vaal ont déjà des codes à part.
+/// Les ruines vaal et The Last Bastion ont déjà des codes à part.
 const HUBS: [&str; 6] = ["Map_HildaCampsite", "MapUniqueMerchant", "MapUniqueReactor_02", "MapUberBoss_FallenStar", "MapUberBoss_Ritual", "MapUberBoss_Delirium"];
 
+/// Camps à leur code exact : le Puits des Âmes (ses arènes de boss sont `Abyss_Boss…`) et le
+/// monastère de Chayula (ses tours de la Ruche, `ChayulaLeague_Tower…`, sont des combats).
+const HUBS_EXACT: [&str; 3] = ["Abyss_Pinnacle", "Abyss_Hub", "ChayulaLeague"];
+
 pub fn place(code: &str) -> Place {
-    if HUBS.iter().any(|h| code.starts_with(h)) {
+    if HUBS.iter().any(|h| code.starts_with(h)) || HUBS_EXACT.contains(&code) {
         return Place::Other;
     }
     if code.starts_with("MapUberBoss") || code.ends_with("Boss") || code.starts_with("Abyss_Pinnacle") || code.starts_with("Abyss_Boss") {
@@ -271,7 +275,20 @@ pub struct Book {
 
 impl Book {
     pub fn load(path: &std::path::Path) -> Book {
-        std::fs::read_to_string(path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+        let mut book: Book = std::fs::read_to_string(path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        book.forget_hubs();
+        book
+    }
+
+    /// Retire les runs comptées avant qu'on reconnaisse leur zone comme un camp (Hilda's
+    /// Campsite, le Puits des Âmes…) : elles faussaient le total et les maps ouvertes.
+    fn forget_hubs(&mut self) {
+        let before = self.runs.len();
+        self.runs.retain(|r| matches!(place(&r.code), Place::Run(_)));
+        if self.runs.len() != before {
+            self.open = None;
+            self.dirty.set(true);
+        }
     }
 
     /// Sauvegarde si quelque chose a changé.
@@ -647,10 +664,33 @@ Corrupted";
         assert_eq!(place("MapUberBoss_Ritual"), Place::Other);
         assert_eq!(place("MapUberBoss_Monolith"), Place::Run(RunKind::Boss));
         assert_eq!(place("IncursionHubEndgame"), Place::Other);
+        assert_eq!(place("Conquerors_Castle_Unclaimed"), Place::Other);
+        assert_eq!(place("Abyss_Pinnacle"), Place::Other);
+        assert_eq!(place("Abyss_Boss1"), Place::Run(RunKind::Boss));
+        assert_eq!(place("ChayulaLeague"), Place::Other);
+        assert_eq!(place("ChayulaLeague_Tower"), Place::Sub);
+        assert_eq!(place("ChayulaLeague_TowerBoss"), Place::Run(RunKind::Boss));
         assert_eq!(place("ExpeditionLogBook_Peninsula"), Place::Run(RunKind::Map));
         assert!(!has_boss("ExpeditionLogBook_Basin") && has_boss("MapEpitaph"));
         assert!(has_objectives("MapEpitaph") && has_objectives("ExpeditionLogBook_Basin"));
         assert!(!has_objectives("MapUberBoss_FallenStar") && !has_objectives("Sanctum_1_Foyer_1") && !has_objectives("HideoutShrine"));
+    }
+
+    #[test]
+    fn hubs_counted_before_are_forgotten() {
+        let mut b = Book::default();
+        b.area("HideoutShrine", 65, 1, 1000);
+        b.device = true;
+        b.area("MapCrypt", 78, 42, 1010);
+        let mut camp = b.runs[0].clone();
+        camp.code = "Map_HildaCampsite".into();
+        b.runs.insert(0, camp);
+        let mut well = b.runs[1].clone();
+        well.code = "Abyss_Pinnacle".into();
+        b.runs.push(well);
+        b.forget_hubs();
+        assert_eq!(b.runs.iter().map(|r| r.code.as_str()).collect::<Vec<_>>(), ["MapCrypt"]);
+        assert!(b.dirty.get());
     }
 
     #[test]

@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.36
+
+- Maps : le Puits des Âmes et le Monastère des Gardiens sont des camps, plus comptés comme un boss ou une map. Les visites de camps comptées avant (Hilda's Campsite, Ruins of Kingsmarch…) sont retirées du total et des maps ouvertes.
+
 ## 0.9.35
 
 - Équipement : glisser une pièce sur une autre case l'y échange (anneaux, charmes, armes du set I au set II ou d'une main à l'autre). Liseré vert si elle peut y aller, rouge sinon.
