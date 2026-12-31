@@ -30,7 +30,16 @@ Un petit serveur à nous, que l'app appelle pour ce qu'elle ne peut pas faire se
 - groupes : comment les apps d'un même groupe se reconnaissent (noms des coéquipiers vus dans
   le journal, code de groupe à partager…).
 
+## Chantier : comptes utilisateur et données sur le serveur
+
+Se connecter (Discord, ou lien par e-mail) pour retrouver ses personnages sur chaque PC :
+quêtes, talents, équipement, maps, historique. Le serveur devient la référence, et l'app garde
+un cache local pour le hors ligne. Étude : [comptes-et-sync.md](comptes-et-sync.md).
+
 ## Chantier : compte Path of Exile (OAuth)
+
+GGG ne traite plus les demandes de client OAuth (fermées au moins depuis septembre 2026).
+
 
 Relier son compte à l'app (API officielle de GGG) pour lire le personnage tel qu'il est, sans
 copie à la main :
